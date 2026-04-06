@@ -1,0 +1,100 @@
+using System;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using OscarFilmeApi.Models;
+using OscarFilmeApi.Data;
+ 
+namespace OscarFilmeApi.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class FilmesController : ControllerBase
+    {
+        private readonly AppDbContext _context;
+ 
+        public FilmesController(AppDbContext context)
+        {
+            _context = context;
+        }
+        
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<Filme>>> GetFilmes()
+        {
+            return await _context.Filmes.ToListAsync();
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<Filme>> PostFilme(Filme filme)
+        {
+            if (filme.Ano < 1929)
+
+            {
+                return BadRequest("Oscar começou a ser entregue em 1929");
+            }
+            _context.Filmes.Add(filme);
+            await _context.SaveChangesAsync();
+
+            return CreatedAtAction("GetFilmes", new { id = filme.Id }, filme);
+
+        }
+        [HttpGet("{id}")]
+        public async Task<ActionResult<Filme>> GetFilme(int id)
+        {
+            var filme = await _context.Filmes.FindAsync(id);
+ 
+            if (filme == null)
+            {
+                return NotFound();
+            }
+ 
+            return filme;
+        }
+        [HttpGet("vencedor")]
+        public async Task<ActionResult<IEnumerable<Filme>>> GetVencedores()
+        {
+              var vencedores = _context.Filmes.Where(f => f.Vencedor).ToList();
+            return Ok(vencedores);
+        }
+        [HttpPut("{id}")]
+        public IActionResult Update(int id, Filme filmeAtualizado)
+        {
+            var filme = _context.Filmes.Find(id);
+
+            if (filme == null)
+                return NotFound();
+
+            filme.Titulo = filmeAtualizado.Titulo;
+            filme.Diretor = filmeAtualizado.Diretor;
+            filme.Categoria = filmeAtualizado.Categoria;
+            filme.Ano = filmeAtualizado.Ano;
+            filme.Vencedor = filmeAtualizado.Vencedor;
+
+            if (filme.Vencedor)
+            {
+                Console.WriteLine($"vencedor: {filme.Titulo}!");
+            }
+
+            _context.SaveChanges();
+
+            return NoContent();
+        }
+        [HttpDelete("{id}")]
+        public IActionResult Delete(int id)
+        {
+            var filme = _context.Filmes.Find(id);
+
+            if (filme == null)
+                return NotFound();
+
+            _context.Filmes.Remove(filme);
+            _context.SaveChanges();
+
+            return NoContent();
+        }
+        
+        
+    }
+}
